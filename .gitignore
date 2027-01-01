@@ -1,0 +1,14 @@
+# Built by android/build.ps1
+android/build/
+*.apk
+*.idsig
+
+# Built by the scripts in blender/ (30-50 MB each)
+*.blend
+*.blend1
+__pycache__/
+
+# Private or local
+.env
+.claude/settings.local.json
+node_modules/

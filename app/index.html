@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peter&amp;Arni TV</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d8d3; cursor: none; }
+  canvas { display: block; }
+  #info { position: fixed; top: 8px; right: 8px; padding: 6px 10px; font: 14px monospace; color: #fff; background: #000a; white-space: pre; }
+
+  #hint { position: fixed; left: 50%; bottom: 7%; transform: translateX(-50%); padding: 10px 22px; border-radius: 99px;
+    font: 600 20px system-ui, sans-serif; color: #fff; background: #0d2f5ee6; opacity: 0; transition: opacity .6s; }
+  #hint.show { opacity: 1; }
+  #hint b, #menu b { color: #f7b526; }
+
+  /* Painted-shutter blue and yellow, matching the app's tile */
+  #menu { position: fixed; top: 0; bottom: 0; left: 0; width: 400px; max-width: 90vw; box-sizing: border-box; padding: 5vh 28px;
+    display: flex; flex-direction: column; justify-content: center; color: #fff; font: 21px system-ui, sans-serif;
+    background: repeating-linear-gradient(#10407c 0 28px, #0e3a72 31px 32px); box-shadow: 0 0 40px #0006;
+    transform: translateX(-110%); transition: transform .25s ease-out; }
+  #menu.open { transform: none; }
+  #menu h1 { margin: 0 0 18px 14px; font-size: 27px; font-weight: 800; }
+  #menu h1 i { padding: 1px 9px; border-radius: 7px; font-style: normal; color: #0b3266; background: #f7b526; }
+  #menu ul { margin: 0; padding: 0; list-style: none; }
+  #menu li { display: flex; align-items: center; height: 46px; padding: 0 14px; border-radius: 10px; }
+  #menu li.gap { margin-top: 16px; }
+  #menu .label { flex: 1; }
+  #menu .value { min-width: 98px; text-align: center; font-weight: 700; }
+  #menu .off .value { font-weight: 400; opacity: .65; }
+  #menu .arrow { visibility: hidden; }
+  #menu .selected { color: #0b2a55; background: #f7b526; }
+  #menu .selected .arrow { visibility: visible; }
+  #menu .selected .value { opacity: 1; }
+  #menu p { margin: 20px 14px 0; font-size: 16px; line-height: 1.5; color: #dbe7f8; }
+</style>
+</head>
+<body>
+<div id="hint">Press <b>OK</b> for the menu</div>
+<nav id="menu">
+  <h1>Peter&amp;Arni <i>TV</i></h1>
+  <ul></ul>
+  <p><b>&#9666; &#9656;</b> change &nbsp; <b>OK</b> on/off &nbsp; <b>Back</b> close</p>
+</nav>
+<script>
+  // If the TV's web engine is too old or something breaks, say so instead of showing a blank screen
+  function showProblem(what) {
+    if (document.querySelector('canvas.running') || document.getElementById('problem')) return;
+    var box = document.createElement('div');
+    box.id = 'problem';
+    box.style.cssText = 'position:fixed;left:5%;right:5%;top:30%;font:20px sans-serif;color:#222';
+    box.textContent = 'Could not start: ' + what + ' | ' + navigator.userAgent;
+    document.body.appendChild(box);
+  }
+  addEventListener('error', function (e) { showProblem(e.message || 'a file did not load'); }, true);
+  addEventListener('unhandledrejection', function (e) { showProblem(String(e.reason)); });
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

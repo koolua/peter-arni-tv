@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "cat-tv", "runtimeExecutable": "node", "runtimeArgs": ["serve.mjs"], "port": 5180 }
+  ]
+}
