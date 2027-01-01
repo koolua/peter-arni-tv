@@ -4,7 +4,7 @@
 
 # Peter&Arni TV
 
-An Android TV app for two cats. Lizards, geckos, cockroaches and butterflies run and flutter across a whitewashed Mediterranean wall: dashing, freezing, turning and disappearing over the edges of the screen.
+An Android TV app for my two cats. Lizards, geckos, cockroaches and butterflies run and flutter across a whitewashed Mediterranean wall: dashing, freezing, turning and disappearing over the edges of the screen.
 
 It works offline, makes no sound, and lets a human steer one of the critters with the TV remote.
 
@@ -164,3 +164,5 @@ After replacing the artwork in `assets/`, run `android/make_images.py` the same 
 
 - [ ] Speed setting in the menu
 - [ ] Tune speed, size and pauses to Peter and Arni
+- [ ] Add multiple selectable backgrounds
+- [ ] Add optional sounds
