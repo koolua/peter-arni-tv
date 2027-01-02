@@ -34,6 +34,8 @@ export class Butterfly {
       }
       if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }
     });
+    this.pace = 1;                // from the Speed setting: changes flying, not wing beats or rests
+    this.sound = null;            // set by main.js: (name, strength) => plays it
     this.input = null;            // set by main.js while the remote controls this one: { x, y }
     this.frames = [];             // where others must not run: only while it sits on the wall
 
@@ -141,8 +143,9 @@ export class Butterfly {
       want = this.heading;
       if (this.height < .3) this.frames = [{ x: this.x, y: this.y }];
     }
-    this.speed += (this.speedGoal - this.speed) * Math.min(1, dt * 7);
+    this.speed += (this.speedGoal * this.pace - this.speed) * Math.min(1, dt * 7);
     this.height += (this.heightGoal - this.height) * Math.min(1, dt * 5);
+    rate *= Math.max(1, this.pace);
     const spin = clamp(wrap(want - this.heading) * 5, -rate, rate);
     this.heading = wrap(this.heading + spin * dt);
     this.bank += (clamp(spin * .07, -.4, .4) - this.bank) * Math.min(1, dt * 10);
@@ -157,7 +160,9 @@ export class Butterfly {
   pose(dt) {
     const flying = this.height > .12 || this.state === 'fly';
     this.glide -= dt;
+    const beat = Math.floor(this.flap / (Math.PI * 2));
     this.flap += dt * Math.PI * 2 * TUNING.flapsPerSecond;
+    if (flying && this.glide <= 0 && Math.floor(this.flap / (Math.PI * 2)) > beat) this.sound?.('Step', 1);
     const angle = !flying ? .75 + .55 * Math.sin(this.time * 1.7)          // slowly opens and closes its wings
       : this.glide > 0 ? .2 : .32 + .78 * Math.sin(this.flap);
     this.wing += (angle - this.wing) * Math.min(1, dt * (flying ? 60 : 8));

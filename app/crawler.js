@@ -15,6 +15,7 @@ export const SPECIES = {
     pause: [0.25, 2.2], longPauseChance: 0.15, longPause: [2.5, 5],
     runsBeforeLeaving: [5, 11], wobble: [.2, .9],
     steerSpeed: 5,                                                    // top speed when driven by the remote
+    callChance: .2,                                                   // how often it makes a noise when it stops
     nose: 1, length: 2.6, turnRadius: .3, turnRate: 12, yawSpan: .07, wave: [.012, .085, 2.1],
     stride: [.38, .05, .4, .75], legs: reptileLegs,
   },
@@ -23,7 +24,7 @@ export const SPECIES = {
     dashLength: [0.8, 3], creepLength: [0.4, 1.6],
     pause: [0.5, 3], longPauseChance: 0.2, longPause: [3, 6],
     runsBeforeLeaving: [5, 10], wobble: [.1, .6],
-    steerSpeed: 4,
+    steerSpeed: 4, callChance: .3,
     nose: 1, length: 2, turnRadius: .32, turnRate: 10, yawSpan: .08, wave: [.02, .075, 1.5],
     stride: [.38, .05, .4, .7], legs: reptileLegs,
   },
@@ -32,7 +33,7 @@ export const SPECIES = {
     dashLength: [0.6, 4], creepLength: [0.2, 0.8],
     pause: [0.1, 1.3], longPauseChance: 0.12, longPause: [1.5, 4],
     runsBeforeLeaving: [7, 15], wobble: [.2, 1.1],
-    steerSpeed: 5.5,
+    steerSpeed: 5.5, callChance: .25,
     nose: .43, length: .95, turnRadius: .14, turnRate: 20, yawSpan: .16, wave: [0, 0, 1],
     stride: [.24, .025, .25, .42],
     legs: [['frontL', 0, 0], ['midR', 0, 0], ['hindL', 0, 0], ['frontR', 0, .5], ['midL', 0, .5], ['hindR', 0, .5]],
@@ -71,6 +72,9 @@ export class Crawler {
         return { length: Math.hypot(dx, dy), angle: Math.atan2(dy, dx) };
       }),
     }));
+    this.pace = 1;                 // from the Speed setting: changes running, not the pauses
+    this.sound = null;             // set by main.js: (name, strength) => plays it
+    this.lastStep = 0;
     this.input = null;             // set by main.js while the remote controls this one: { x, y }
     this.spawn();
   }
@@ -182,6 +186,7 @@ export class Crawler {
     this.state = 'pause';
     this.wait = Math.random() < c.longPauseChance ? rand(c.longPause) : rand(c.pause);
     this.nextLook = rand([.15, .8]);
+    this.callIn = Math.random() < c.callChance ? Math.min(this.wait * .5, rand([.2, 1.2])) : Infinity;
   }
 
   // Used when it gets switched off in the menu
@@ -196,7 +201,7 @@ export class Crawler {
   }
 
   turnTo(angle, dt) {
-    const most = Math.min(this.speed / this.cfg.turnRadius, this.cfg.turnRate) * dt;
+    const most = Math.min(this.speed / this.cfg.turnRadius, this.cfg.turnRate * Math.max(1, this.pace)) * dt;
     this.heading = wrap(this.heading + clamp(wrap(angle - this.heading), -most, most));
   }
 
@@ -228,9 +233,13 @@ export class Crawler {
     else if (this.seen) this.done = true;
   }
 
+  get braking() { return 60 * Math.max(1, this.pace ** 2); }
+
   rest(dt) {
-    this.speed = Math.max(0, this.speed - 60 * dt);
+    this.speed = Math.max(0, this.speed - this.braking * dt);
     this.wait -= dt;
+    this.callIn -= dt;
+    if (this.callIn <= 0) { this.callIn = Infinity; this.sound?.('Call', 1); }
     this.lookAround(dt);
     const chaser = this.critters.find(c => c !== this && c.input && c.speed > .3 && this.frames.some(f => Math.hypot(f.x - c.x, f.y - c.y) < 1.1));
     if (chaser) this.flee(chaser);
@@ -248,13 +257,15 @@ export class Crawler {
 
   run(dt) {
     this.lookGoal = 0;
-    const target = this.left < .25 ? Math.min(this.topSpeed, 1.5) : this.topSpeed;
+    const top = this.topSpeed * this.pace, target = this.left < .25 ? Math.min(top, 1.5) : top;
     this.speed += clamp(target - this.speed, -50 * dt, 35 * dt);
     this.left -= this.speed * dt;
     const dx = this.goal.x - this.x, dy = this.goal.y - this.y;
     const arrived = Math.hypot(dx, dy) < .35;
-    // Never stop off-screen, where the cat would just see an empty wall
-    if ((this.left <= 0 || arrived) && this.isInside(this.x, this.y, .3)) this.startPause();
+    if (arrived) this.left = 0;
+    // Never stop off-screen, where the cat would just see an empty wall: leave room to brake
+    const room = Math.max(.3, this.speed ** 2 / (2 * this.braking) + .1);
+    if (this.left <= 0 && this.isInside(this.x, this.y, room)) this.startPause();
     this.wobble += dt * this.wobbleRate;
     this.turnTo(this.avoid() ?? Math.atan2(dy, dx) + Math.sin(this.wobble * 2.3) * this.wobbleSize, dt);
   }
@@ -271,7 +282,7 @@ export class Crawler {
     if (x || y) {
       this.held += dt;
       this.lookGoal = 0;
-      const target = this.cfg.steerSpeed * (.35 + .65 * clamp(this.held / .5, 0, 1));
+      const target = this.cfg.steerSpeed * this.pace * (.35 + .65 * clamp(this.held / .5, 0, 1));
       this.speed += clamp(target - this.speed, -50 * dt, 35 * dt);
       this.turnTo(Math.atan2(y, x), dt);
     } else {
@@ -336,6 +347,13 @@ export class Crawler {
     });
   }
 
+  // Several feet can land together and sprints are very quick, so not every one is heard
+  footfall() {
+    if (this.time - this.lastStep < .045) return;
+    this.lastStep = this.time;
+    this.sound?.('Step', clamp(.3 + this.speed / 7, .3, 1));
+  }
+
   poseLeg(leg) {
     const f = this.frames[leg.spineIndex], c = Math.cos(f.yaw), s = Math.sin(f.yaw);
     const world = (x, y) => [f.x + x * c - y * s, f.y + x * s + y * c];
@@ -349,7 +367,7 @@ export class Crawler {
     if (leg.from === null) {
       [leg.x, leg.y] = world(...leg.rest); leg.yaw = f.yaw; leg.from = { x: leg.x, y: leg.y, yaw: leg.yaw };
     } else if (p < duty) {
-      if (!leg.planted) { leg.planted = true; leg.x = tx; leg.y = ty; leg.yaw = f.yaw; }   // foot sticks to the wall
+      if (!leg.planted) { leg.planted = true; leg.x = tx; leg.y = ty; leg.yaw = f.yaw; this.footfall(); }   // foot sticks to the wall
     } else {
       if (leg.planted) { leg.planted = false; leg.from = { x: leg.x, y: leg.y, yaw: leg.yaw }; }
       const t = ease((p - duty) / (1 - duty));

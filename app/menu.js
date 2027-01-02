@@ -14,7 +14,12 @@ const DEFAULTS = {
     butterfly: { on: true, count: 1 },
   },
   steer: null,                // which critter the remote controls, or null
+  speed: 'normal',
+  sound: 'normal',
 };
+
+export const SPEEDS = { slow: .6, normal: 1, fast: 1.4, 'super fast': 2 };
+const SOUNDS = ['off', 'quiet', 'normal', 'loud'];
 
 export const settings = load();
 
@@ -26,6 +31,8 @@ function load() {
       const c = saved?.critters?.[t];
       if (c) s.critters[t] = { on: c.on === true, count: Math.min(MAX_EACH, Math.max(1, Math.round(c.count) || 1)) };
     }
+    if (Object.keys(SPEEDS).includes(saved?.speed)) s.speed = saved.speed;
+    if (SOUNDS.includes(saved?.sound)) s.sound = saved.sound;
     if (TYPES.includes(saved?.steer) && s.critters[saved.steer].on) s.steer = saved.steer;
   } catch { /* nothing saved yet, or not readable: use the defaults */ }
   return s;
@@ -54,6 +61,8 @@ export class Menu {
         ok: () => this.changeSteer(1),
         move: d => this.changeSteer(d),
       },
+      this.choice('Speed', 'speed', Object.keys(SPEEDS)),
+      this.choice('Sound', 'sound', SOUNDS),
       { label: 'Frame rate', value: () => showsInfo() ? 'On' : 'Off', off: () => !showsInfo(), ok: toggleInfo, move: toggleInfo },
     ];
     this.selected = 0;
@@ -66,6 +75,18 @@ export class Menu {
       row.element.querySelector('.label').textContent = row.label;
       this.list.append(row.element);
     }
+  }
+
+  // A row with a few fixed options. The arrows stop at the ends; OK goes round.
+  choice(label, key, options) {
+    const at = () => options.indexOf(settings[key]);
+    return {
+      label,
+      value: () => settings[key][0].toUpperCase() + settings[key].slice(1),
+      off: () => settings[key] === 'off',
+      ok: () => { settings[key] = options[(at() + 1) % options.length]; },
+      move: d => { settings[key] = options[Math.min(options.length - 1, Math.max(0, at() + d))]; },
+    };
   }
 
   get isOpen() { return this.element.classList.contains('open'); }

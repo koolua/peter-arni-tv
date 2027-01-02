@@ -3,7 +3,8 @@ import * as THREE from './lib/three.module.js';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { Crawler } from './crawler.js';
 import { Butterfly } from './butterfly.js';
-import { Menu, TYPES, settings, wanted } from './menu.js';
+import { Menu, TYPES, SPEEDS, settings, wanted } from './menu.js';
+import { Sounds } from './sounds.js';
 
 const SPAWN_GAP = [.6, 3.5];                    // seconds between arrivals
 const HANDS_OFF = 20;                           // seconds without steering until the critter acts by itself again
@@ -77,12 +78,18 @@ window.toggleInfo = () => {
 };
 const menu = new Menu({ showsInfo: () => Boolean(info), toggleInfo: window.toggleInfo });
 
+const sounds = new Sounds(view);
+sounds.wake();
+for (const type of ['click', 'keydown']) addEventListener(type, () => sounds.wake());
+document.addEventListener('visibilitychange', () => document.hidden ? sounds.sleep() : sounds.wake());
+
 // ---- Who is on the wall ----
 const critters = [];
 let nextSpawn = 0;
 
 function add(type) {
   const c = new (type === 'butterfly' ? Butterfly : Crawler)(type, models[type], view, critters);
+  c.sound = (kind, strength) => sounds.play(type + kind, c.x, strength);
   critters.push(c);
   scene.add(c.object);
 }
@@ -116,7 +123,9 @@ function step(dt) {
     }
   }
   drive(dt);
+  sounds.setVolume(settings.sound);
   for (let i = critters.length - 1; i >= 0; i--) {
+    critters[i].pace = SPEEDS[settings.speed];
     critters[i].update(dt);
     if (critters[i].done) {
       critters[i].dispose();
@@ -197,7 +206,7 @@ if (!options.has('tv')) {
 
 if (options.has('debug')) {
   window.toggleInfo();
-  window.catTV = { step, critters, view, renderer, scene, camera, settings, menu, held, get driven() { return driven; } };
+  window.catTV = { step, critters, view, renderer, scene, camera, settings, menu, held, sounds, get driven() { return driven; } };
 }
 
 let last = performance.now(), frames = 0, since = last, slow = 0;

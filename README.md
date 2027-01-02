@@ -6,7 +6,7 @@
 
 An Android TV app for my two cats. Lizards, geckos, cockroaches and butterflies run and flutter across a whitewashed Mediterranean wall: dashing, freezing, turning and disappearing over the edges of the screen.
 
-It works offline, makes no sound, and lets a human steer one of the critters with the TV remote.
+It works offline, makes quiet critter noises, and lets a human steer one of the critters with the TV remote.
 
 ![Four critters moving across the wall](docs/demo.webp)
 
@@ -31,11 +31,13 @@ Press **OK** to open the menu.
 |---|---|---|
 | **▲ ▼** | Choose a row | Steer your critter |
 | **◀ ▶** | Change the amount (1-5; below 1 is off) | Steer your critter |
-| **OK** | Switch on or off | Open the menu |
+| **OK** | Switch on/off, or next option | Open the menu |
 | **Back** | Close the menu | Leave the app |
 
-- It starts with one lizard, one gecko and one butterfly. Critter choices are remembered.
+- It starts with one lizard, one gecko and one butterfly. Settings are remembered.
 - **Steer with remote** picks which critter you control. Tap for a small step, hold to sprint. Resting critters run away when you get close.
+- **Speed** (Slow, Normal, Fast, Super fast) changes how fast critters move, but not how long they rest.
+- **Sound** can be Off, Quiet, Normal or Loud.
 - After 20 seconds without steering, your critter moves by itself again.
 - The menu closes after 30 seconds, in case a paw opened it.
 
@@ -101,6 +103,10 @@ The models aren't modelled by hand. They are described in Python, so changing a 
 - **Stop and go.** Critters alternate between dashes, sneaking and freezing, because sudden movement after stillness is what triggers a cat's hunting instinct.
 - **They avoid each other** by choosing free routes and turning away when something is right ahead.
 
+### Sound
+
+There are no sound files. `app/sounds.js` calculates short noises when the app starts: claw ticks, soft gecko pads, cockroach skitter and wing beats, plus calls such as the gecko's "tchak-tchak". Footsteps play when a foot actually lands, so they match the movement, and they come from the side of the screen where the critter is.
+
 ### Staying smooth
 
 The app measures its own frame rate. If the TV can't keep up, it uses coarser shadows first and then draws fewer pixels. Changing the amounts resets it to full quality.
@@ -126,6 +132,7 @@ The scene can be tried in a PC browser within seconds, and the Android part stay
 | `app/crawler.js` | Lizard, gecko and cockroach. Speeds and pauses are at the top |
 | `app/butterfly.js` | The butterfly, with its own settings at the top |
 | `app/menu.js` | The menu and saved settings |
+| `app/sounds.js` | The critter sounds and their loudness |
 | `app/lib/` | [three.js](https://threejs.org) r188 (MIT licence), included so it works offline |
 | `blender/` | Scripts that build the models and the wall |
 | `android/` | The Android TV wrapper, its images and the build script |
@@ -138,7 +145,7 @@ Values like `dashSpeed: [3.5, 8]` are ranges, and a random number between the tw
 
 | What the cat does | What to try |
 |---|---|
-| Loses track of dashes | Lower `dashSpeed` or shorten `dashLength` |
+| Loses track of dashes | Set Speed to Slow, lower `dashSpeed` or shorten `dashLength` |
 | Gets bored while it sits still | Shorten `pause` |
 | Pounces but is always too late | Lengthen `pause` |
 | Stares but doesn't move | Raise `creepChance`, for more sneaking before a dash |
@@ -162,7 +169,5 @@ After replacing the artwork in `assets/`, run `android/make_images.py` the same 
 
 ## Next
 
-- [ ] Speed setting in the menu
 - [ ] Tune speed, size and pauses to Peter and Arni
 - [ ] Add multiple selectable backgrounds
-- [ ] Add optional sounds

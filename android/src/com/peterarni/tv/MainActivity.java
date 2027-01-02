@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.rgb(217, 216, 211));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);     // remembers the menu settings
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);     // critter sounds start by themselves
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
